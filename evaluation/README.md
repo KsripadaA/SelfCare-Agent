@@ -57,6 +57,12 @@ The agent runner should create a CSV file with this schema:
 
 Every selected prefix must appear exactly once. Unknown labels, duplicate identifiers, missing predictions, and extra predictions cause the scorer to stop with an error.
 
+Generate predictions with the SafeCare backend:
+
+    python evaluation/run_agent.py
+
+The runner reads only `phase2_inputs.jsonl` during inference and writes `evaluation/results/predictions.csv`.
+
 ## Score predictions
 
     python evaluation/score_predictions.py \
