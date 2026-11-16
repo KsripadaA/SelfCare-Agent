@@ -1,5 +1,5 @@
 from fastapi import FastAPI, HTTPException, status
-from openai import OpenAIError
+from google.genai import errors
 
 from app.agent import triage_message
 from app.config import settings
@@ -8,7 +8,7 @@ from app.models import HealthResponse, TriageDecision, TriageRequest
 app = FastAPI(
     title="SafeCare Agent API",
     description="LLM-based care-navigation backend for the Phase 2 course prototype.",
-    version="0.2.0",
+    version="0.3.0",
 )
 
 
@@ -26,7 +26,7 @@ async def triage(payload: TriageRequest) -> TriageDecision:
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=str(exc),
         ) from None
-    except (OpenAIError, TypeError, ValueError):
+    except (errors.APIError, TypeError, ValueError):
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="The model could not complete this request. Please try again.",

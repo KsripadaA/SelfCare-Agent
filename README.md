@@ -7,14 +7,16 @@ The `evaluation/` directory contains the reproducible CARE-Bench evaluation desi
 
 ## Phase 2 Backend
 
-The `app/` directory contains the FastAPI and LLM decision backend. It accepts a symptom message and optional conversation history, returns one CARE-Bench-compatible action code, and produces a short clinician handoff summary. The backend includes a deterministic emergency red-flag override and blocks individualized medication-dose instructions as clinical safety checks.
+The `app/` directory contains the FastAPI and Gemini decision backend. It accepts a symptom message and optional conversation history, returns one CARE-Bench-compatible action code, and produces a short clinician handoff summary. The backend uses Gemini 3.5 Flash-Lite through Google's GenAI SDK, includes a deterministic emergency red-flag override, and blocks individualized medication-dose instructions as clinical safety checks.
 
 Install and start the API from the repository root:
 
     python -m pip install -r requirements-dev.txt
     uvicorn app.main:app --reload
 
-Open `http://127.0.0.1:8000/docs` to test `POST /api/triage`. Configure `OPENAI_API_KEY` and optionally `OPENAI_MODEL` in the environment. Set `SAFECARE_DEMO_MODE=true` to test the request and response flow without an API key.
+Open `http://127.0.0.1:8000/docs` to test `POST /api/triage`. Configure `GEMINI_API_KEY` and optionally `GEMINI_MODEL` in the environment. The default model is `gemini-3.5-flash-lite`. Set `SAFECARE_DEMO_MODE=true` to test the request and response flow without an API key.
+
+The Gemini free tier may use submitted content to improve Google products. Use only CARE-Bench, synthetic, or demonstration messages; do not submit real patient-identifiable information.
 
 Run the automated tests:
 

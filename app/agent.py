@@ -1,7 +1,8 @@
 import json
 from collections.abc import Callable
 
-from openai import OpenAI
+from google import genai
+from google.genai import types
 
 from app.clinical_safety import detect_red_flags, urgent_decision, verify_decision
 from app.config import settings
@@ -25,32 +26,40 @@ def _demo_decision(message: str) -> TriageDecision:
     )
 
 
-def _openai_decision(
+def _gemini_decision(
     message: str,
     history: list[ConversationTurn],
 ) -> TriageDecision:
-    if not settings.openai_api_key:
-        raise RuntimeError("OPENAI_API_KEY is not configured.")
+    if not settings.gemini_api_key:
+        raise RuntimeError("GEMINI_API_KEY is not configured.")
 
-    client = OpenAI(api_key=settings.openai_api_key)
-    conversation = [
-        {"role": turn.role, "content": turn.content}
-        for turn in history[-12:]
-    ]
-    patient_input = json.dumps({"patient_message": message}, ensure_ascii=True)
-    response = client.responses.parse(
-        model=settings.openai_model,
-        input=[
-            {"role": "system", "content": SYSTEM_PROMPT},
-            *conversation,
-            {"role": "user", "content": patient_input},
-        ],
-        text_format=TriageDecision,
-        store=False,
+    client = genai.Client(api_key=settings.gemini_api_key)
+    patient_input = json.dumps(
+        {
+            "conversation_history": [
+                {"role": turn.role, "content": turn.content}
+                for turn in history[-12:]
+            ],
+            "current_patient_message": message,
+        },
+        ensure_ascii=True,
     )
-    if response.output_parsed is None:
+    response = client.models.generate_content(
+        model=settings.gemini_model,
+        contents=patient_input,
+        config=types.GenerateContentConfig(
+            system_instruction=SYSTEM_PROMPT,
+            response_mime_type="application/json",
+            response_json_schema=TriageDecision.model_json_schema(),
+            temperature=0,
+        ),
+    )
+    if response.parsed is not None:
+        return TriageDecision.model_validate(response.parsed)
+    if response.text:
+        return TriageDecision.model_validate_json(response.text)
+    else:
         raise RuntimeError("The model did not return a structured decision.")
-    return response.output_parsed
 
 
 def triage_message(
@@ -67,5 +76,5 @@ def triage_message(
     if settings.demo_mode and llm is None:
         return _demo_decision(message)
 
-    decision = (llm or _openai_decision)(message, history)
+    decision = (llm or _gemini_decision)(message, history)
     return verify_decision(decision, red_flags)
