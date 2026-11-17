@@ -7,8 +7,11 @@ __pycache__/
 # Downloaded or generated CARE-Bench data is reproducible and is not committed.
 evaluation/data/
 evaluation/results/
+<<<<<<< HEAD
 
 .venv/
 __pycache__/
 .pytest_cache/
 .env
+=======
+>>>>>>> 4a2d805f2580e008fcbf954d1264b89f93ab3e66

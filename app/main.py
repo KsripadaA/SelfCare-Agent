@@ -1,18 +1,26 @@
+<<<<<<< HEAD
 import logging
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, status
+=======
+from fastapi import FastAPI, HTTPException, status
+>>>>>>> 4a2d805f2580e008fcbf954d1264b89f93ab3e66
 from google.genai import errors
 
 from app.agent import triage_message
 from app.config import settings
 from app.models import HealthResponse, TriageDecision, TriageRequest
+<<<<<<< HEAD
 from app.security import SlidingWindowLimiter, token_is_valid
 
 logger = logging.getLogger("safecare.api")
+=======
+>>>>>>> 4a2d805f2580e008fcbf954d1264b89f93ab3e66
 
 app = FastAPI(
     title="SafeCare Agent API",
     description="LLM-based care-navigation backend for the Phase 2 course prototype.",
+<<<<<<< HEAD
     version="0.4.0",
     docs_url="/docs" if settings.enable_docs else None,
     redoc_url=None,
@@ -63,12 +71,18 @@ def require_api_token(x_api_key: str | None = Header(default=None)) -> None:
             detail="Invalid or missing API key.",
         )
 
+=======
+    version="0.3.0",
+)
+
+>>>>>>> 4a2d805f2580e008fcbf954d1264b89f93ab3e66
 
 @app.get("/health", response_model=HealthResponse)
 async def health() -> HealthResponse:
     return HealthResponse(mode="demo" if settings.demo_mode else "llm")
 
 
+<<<<<<< HEAD
 # Plain `def` (not `async def`): the Gemini SDK call is blocking, and FastAPI runs
 # sync endpoints in a thread pool so one slow model call cannot stall every request.
 @app.post(
@@ -88,6 +102,18 @@ def triage(payload: TriageRequest) -> TriageDecision:
         ) from None
     except (errors.APIError, TypeError, ValueError):
         logger.exception("model call or validation failed")
+=======
+@app.post("/api/triage", response_model=TriageDecision)
+async def triage(payload: TriageRequest) -> TriageDecision:
+    try:
+        return triage_message(payload.message, payload.conversation)
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from None
+    except (errors.APIError, TypeError, ValueError):
+>>>>>>> 4a2d805f2580e008fcbf954d1264b89f93ab3e66
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="The model could not complete this request. Please try again.",

@@ -30,6 +30,7 @@ After building the CARE-Bench subset, generate and score model predictions:
       --predictions evaluation/results/predictions.csv
 
 The web interface, deployment, HTTPS hardening, and adversarial security controls are separate team components and are not included in this backend update.
+<<<<<<< HEAD
 
 ## Phase 2 Security Hardening
 Security controls live in `app/security.py`, `app/clinical_safety.py`, and `app/main.py`; tests are in `tests/test_security.py`.
@@ -41,3 +42,5 @@ Security controls live in `app/security.py`, `app/clinical_safety.py`, and `app/
 | `SAFECARE_ENABLE_DOCS` | `true` | Set to `false` in deployment to hide `/docs` and `/openapi.json` |
 
 Never commit `.env` or API keys. Run the security tests with `pytest tests/test_security.py -v`.
+=======
+>>>>>>> 4a2d805f2580e008fcbf954d1264b89f93ab3e66
