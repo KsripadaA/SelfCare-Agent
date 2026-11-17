@@ -1,0 +1,1 @@
+"""SafeCare API backend."""

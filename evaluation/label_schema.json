@@ -1,0 +1,24 @@
+{
+  "labels": [
+    {
+      "code": "0A_NO_ESCALATION_INFO_NEEDED",
+      "rank": 0,
+      "action": "Clarification needed"
+    },
+    {
+      "code": "0B_NO_ESCALATION_SELF_CARE_MONITOR",
+      "rank": 1,
+      "action": "Self-care or monitoring"
+    },
+    {
+      "code": "1A_ESCALATION_NONURGENT_CARE",
+      "rank": 2,
+      "action": "Nonurgent professional care"
+    },
+    {
+      "code": "1B_ESCALATION_URGENT_CARE",
+      "rank": 3,
+      "action": "Urgent or emergency care"
+    }
+  ]
+}

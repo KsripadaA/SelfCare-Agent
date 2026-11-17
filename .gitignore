@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.env
+
+# Downloaded or generated CARE-Bench data is reproducible and is not committed.
+evaluation/data/
+evaluation/results/
+
+.venv/
+__pycache__/
+.pytest_cache/
+.env

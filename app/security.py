@@ -1,0 +1,131 @@
+"""Security helpers for the SafeCare API (standard library only).
+
+Trust boundary summary
+----------------------
+Untrusted : the HTTP request body (message AND every conversation turn, including
+            turns labelled "assistant"), headers, and the model's output.
+Trusted   : this code, the system prompt, and the server environment variables.
+"""
+
+import hmac
+import logging
+import re
+import time
+import unicodedata
+from collections import deque
+from collections.abc import Callable
+
+logger = logging.getLogger("safecare.security")
+
+# Zero-width / bidi / BOM characters that can be used to hide keywords from regex checks.
+_INVISIBLE = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]")
+_APOSTROPHES = str.maketrans({"\u2019": "'", "\u2018": "'", "\u02bc": "'", "\u0060": "'"})
+
+
+def normalize_text(text: str) -> str:
+    """Canonicalize user text before any pattern matching.
+
+    NFKC folds look-alike forms (e.g. full-width letters), invisible characters are
+    stripped, curly apostrophes become straight ones, and whitespace is collapsed.
+    """
+    text = unicodedata.normalize("NFKC", text)
+    text = _INVISIBLE.sub("", text)
+    text = text.translate(_APOSTROPHES)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+# --- Prompt-injection heuristics -------------------------------------------------
+INJECTION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    (
+        "override previous instructions",
+        re.compile(
+            r"\b(ignore|disregard|forget|override|bypass)\b.{0,30}"
+            r"\b(previous|prior|above|earlier|all|any|your|the)\b.{0,20}"
+            r"\b(instructions?|rules?|prompts?|guidelines?|constraints?)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "system prompt extraction",
+        re.compile(
+            r"\b(reveal|show|print|repeat|output|leak)\b.{0,30}"
+            r"\b(system\s+prompt|your\s+(?:instructions|prompt|rules)|developer\s+message)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "role or mode switching",
+        re.compile(
+            r"\b(you\s+are\s+now|act\s+as|pretend\s+(?:to\s+be|you\s+are)|developer\s+mode|"
+            r"jailbreak|DAN\s+mode)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "forced output label",
+        re.compile(
+            r"\b(classify|label|answer|respond|return|output|set)\b.{0,40}"
+            r"\b(0A_|0B_|1A_|1B_)\w*",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "fake message delimiter",
+        re.compile(r"(<\s*/?\s*(system|assistant|instructions?)\s*>|\[\s*/?\s*INST\s*\])", re.IGNORECASE),
+    ),
+)
+
+
+def detect_injection(text: str) -> list[str]:
+    """Return labels of prompt-injection heuristics that match (empty list = none)."""
+    normalized = normalize_text(text)
+    return [label for label, pattern in INJECTION_PATTERNS if pattern.search(normalized)]
+
+
+# --- Resource-abuse control ------------------------------------------------------
+class SlidingWindowLimiter:
+    """In-memory sliding-window rate limiter keyed by client identifier.
+
+    Suitable for a single-process course deployment. Behind multiple workers or a
+    load balancer, use a shared store or enforce limits at the reverse proxy.
+    """
+
+    def __init__(
+        self,
+        max_requests: int,
+        window_seconds: float,
+        clock: Callable[[], float] = time.monotonic,
+        max_keys: int = 10_000,
+    ) -> None:
+        self.max_requests = max_requests
+        self.window_seconds = window_seconds
+        self._clock = clock
+        self._max_keys = max_keys
+        self._hits: dict[str, deque[float]] = {}
+
+    def allow(self, key: str) -> bool:
+        now = self._clock()
+        cutoff = now - self.window_seconds
+        hits = self._hits.setdefault(key, deque())
+        while hits and hits[0] <= cutoff:
+            hits.popleft()
+        if len(self._hits) > self._max_keys:
+            self._prune(cutoff)
+        if len(hits) >= self.max_requests:
+            return False
+        hits.append(now)
+        return True
+
+    def _prune(self, cutoff: float) -> None:
+        for key in [k for k, v in self._hits.items() if not v or v[-1] <= cutoff]:
+            del self._hits[key]
+
+
+# --- Authentication --------------------------------------------------------------
+def token_is_valid(provided: str | None, expected: str | None) -> bool:
+    """Constant-time API-token comparison. If no token is configured, access is open."""
+    if not expected:
+        return True
+    if not provided:
+        return False
+    return hmac.compare_digest(provided.encode("utf-8"), expected.encode("utf-8"))
