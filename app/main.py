@@ -1,9 +1,11 @@
 from fastapi import FastAPI, HTTPException, status
+from fastapi.middleware.cors import CORSMiddleware
 from google.genai import errors
 
 from app.agent import triage_message
 from app.config import settings
 from app.models import HealthResponse, TriageDecision, TriageRequest
+
 
 app = FastAPI(
     title="SafeCare Agent API",
@@ -11,6 +13,13 @@ app = FastAPI(
     version="0.3.0",
 )
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["https://localhost:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 @app.get("/health", response_model=HealthResponse)
 async def health() -> HealthResponse:

@@ -5,6 +5,20 @@ Repo for the Computer and Network Security Term Project at Umass Lowell (Fall 20
 
 The `evaluation/` directory contains the reproducible CARE-Bench evaluation design for the Phase 2 prototype. It prepares a balanced adult subset, keeps model inputs separate from gold labels, and scores the four care-navigation actions. See `evaluation/README.md` for the protocol and commands.
 
+## Phase 2 https Implementatin
+
+https is implemented via generating a certificate and private key for localhost and 127.0.0.1 using `mkcert` (which you should install)
+
+Once installed, within the repository root run:
+
+    mkdir certs
+    cd certs
+    mkcert -key-file localhost-key.pem -cert-file localhost.pem localhost 127.0.0.1
+
+For the purpose of this version of the project, the backend host is 8002 and the frontend host is 5173. These numbers are hardcoded in the project. If necessary, change the backend host value in `frontend/src/App.jsx` and the frontend host in `app/main.py`
+
+#### Note: Keep in mind that the files in the certs dir should stay private. Keep this dir in .gitignore (which it already should be)
+
 ## Phase 2 Backend
 
 The `app/` directory contains the FastAPI and Gemini decision backend. It accepts a symptom message and optional conversation history, returns one CARE-Bench-compatible action code, and produces a short clinician handoff summary. The backend uses Gemini 3.5 Flash-Lite through Google's GenAI SDK, includes a deterministic emergency red-flag override, and blocks individualized medication-dose instructions as clinical safety checks.
@@ -12,9 +26,11 @@ The `app/` directory contains the FastAPI and Gemini decision backend. It accept
 Install and start the API from the repository root:
 
     python -m pip install -r requirements-dev.txt
-    uvicorn app.main:app --reload
+    python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8002 \
+        --ssl-keyfile ../certs/localhost-key.pem \
+        --ssl-certfile ../certs/localhost.pem
 
-Open `http://127.0.0.1:8000/docs` to test `POST /api/triage`. Configure `GEMINI_API_KEY` and optionally `GEMINI_MODEL` in the environment. The default model is `gemini-3.5-flash-lite`. Set `SAFECARE_DEMO_MODE=true` to test the request and response flow without an API key.
+Open `https://localhost:8002/docs` to test `POST /api/triage`. Configure `GEMINI_API_KEY` and optionally `GEMINI_MODEL` in the environment. The default model is `gemini-3.5-flash-lite`. Set `SAFECARE_DEMO_MODE=true` to test the request and response flow without an API key.
 
 The Gemini free tier may use submitted content to improve Google products. Use only CARE-Bench, synthetic, or demonstration messages; do not submit real patient-identifiable information.
 
@@ -30,3 +46,28 @@ After building the CARE-Bench subset, generate and score model predictions:
       --predictions evaluation/results/predictions.csv
 
 The web interface, deployment, HTTPS hardening, and adversarial security controls are separate team components and are not included in this backend update.
+
+## Phase 2 Frontend
+
+The `frontend/` directory contains the React powered frontend. Once you're in the repository root, run
+
+    cd frontend
+    npm install
+
+to install react dependencies.
+
+The react components (jsx files) are in a dir called `components/`. The respective css styles are all in a single file called `App.css`. The `Index.html` and `Index.css` files are for global code and styling rules. 
+
+In the `assests/` dir is an image called `Health-Stock`.png that serves as a background image for the site. The image is a stock image, which is why it was chosen to be the background for the site.
+
+To boot up the site, run:
+
+    npm run dev
+
+Open `https://localhost:5173` to access and test the site. The site allows you to communicate with the Agent by connecting to the `/api/triage` endpoint and https hardening. Enter your concerns in the chatbox and see the communication in the dialogue window.
+
+## Phase 2 Security
+
+This portion is a separate team component, so it is not included in the frontend update
+
+
