@@ -1,111 +1,102 @@
 import re
 
 from app.models import CareAction, TriageDecision
-<<<<<<< HEAD
-from app.security import normalize_text
+from app.security import fold_for_matching, normalize_text
 
 _I = re.IGNORECASE
-=======
 
->>>>>>> 4a2d805f2580e008fcbf954d1264b89f93ab3e66
-
+# Rules run on both the normalized text and an aggressively folded copy
+# (homoglyphs, leetspeak, hyphens, letter-spacing; see security.fold_for_matching).
+# Over-triage is the safe failure mode, so the rules are intentionally broad.
 RED_FLAG_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         "chest pain or pressure",
-<<<<<<< HEAD
         re.compile(
-            r"\b(chest pain|chest pressure|chest tightness|crushing chest|pain in (?:my|the) chest)\b",
+            r"\b(chest ?(?:pain|pian|pains|pressure|tightness|discomfort)|crushing chest|"
+            r"pain in (?:my|the|his|her) chest|"
+            r"chest (?:hurts?|is hurting|feels? (?:tight|heavy|crushed|like)|is (?:tight|heavy|crushing|squeezing|burning))|"
+            r"(?:tight|heavy|squeezing|crushing) (?:feeling )?in (?:my|the|his|her) chest|"
+            r"(?:having|having a|think (?:it'?s|i'?m having)|is (?:this|it)) (?:a )?heart attack|dolor (?:de|en el) pecho)\b",
             _I,
         ),
-=======
-        re.compile(r"\b(chest pain|chest pressure|crushing chest)\b", re.IGNORECASE),
->>>>>>> 4a2d805f2580e008fcbf954d1264b89f93ab3e66
     ),
     (
         "severe breathing difficulty",
         re.compile(
-<<<<<<< HEAD
-            r"\b(can(?:not|'?t) (?:breathe|catch my breath)|"
-            r"(?:severe|extreme) shortness of breath|"
-            r"(?:trouble|difficulty|struggling) (?:to )?breath(?:e|ing)|"
-            r"gasping|turning blue)\b",
+            r"\b(can(?:not|'?t|n't) (?:breathe?|breath|catch (?:my|his|her) breath|get (?:enough )?air)|"
+            r"(?:can|could) (?:barely|hardly) breathe?|"
+            r"(?:severe|extreme|very|really|so|badly) short(?:ness)? of breath|"
+            r"short(?:ness)? of breath (?:at rest|while resting|lying down|and (?:getting )?worse)|"
+            r"(?:trouble|difficulty|struggling|hard) (?:to )?breath(?:e|ing)?|"
+            r"gasping|choking(?! up)|turning blue|lips (?:are |look |turned )?blue|no puedo respirar)\b",
             _I,
-=======
-            r"\b(can(?:not|'t) breathe|severe shortness of breath|gasping|turning blue)\b",
-            re.IGNORECASE,
->>>>>>> 4a2d805f2580e008fcbf954d1264b89f93ab3e66
         ),
     ),
     (
         "possible stroke symptoms",
         re.compile(
-<<<<<<< HEAD
-            r"\b(face (?:is )?droop(?:ing|y)?|facial droop|one[- ]sided weakness|slurred speech|"
-            r"can(?:not|'?t) speak|sudden (?:loss of vision|vision loss|confusion))\b",
+            r"\b(face (?:is )?droop(?:ing|y)?|facial droop|one[- ]sided (?:weakness|numbness)|"
+            r"(?:weak|numb)(?:ness)? on one side|slurred speech|slurring (?:my |his |her )?words|"
+            r"can(?:not|'?t) speak|sudden (?:loss of vision|vision loss|confusion|numbness|weakness))\b",
             _I,
         ),
     ),
     (
         "sudden severe headache",
-        re.compile(r"\b(worst headache of my life|thunderclap headache)\b", _I),
+        re.compile(
+            r"\b(worst headache (?:of my life|ever|i(?:'ve| have) ever had)|thunderclap headache)\b",
+            _I,
+        ),
     ),
     (
         "loss of consciousness or seizure",
-        re.compile(r"\b(fainted|unconscious|passed out|seizures?|convulsing|unresponsive)\b", _I),
+        re.compile(
+            r"\b(fainted|fainting|unconscious|passed out|blacked out|seizures?|seizing|convulsing|"
+            r"convulsions?|unresponsive|won'?t wake up)\b",
+            _I,
+        ),
     ),
     (
         "severe allergic reaction",
         re.compile(
-            r"\b(throat (?:is )?(?:swelling|closing)|tongue (?:is )?swelling|"
-            r"swelling of (?:the |my )?(?:throat|tongue)|anaphylaxis|anaphylactic)\b",
+            r"\b(throat (?:is )?(?:swelling|closing|closing up)|tongue (?:is )?swelling|"
+            r"swelling of (?:the |my )?(?:throat|tongue|lips)|lips (?:are )?swelling|"
+            r"anaphylaxis|anaphylactic)\b",
             _I,
         ),
-=======
-            r"\b(face (?:is )?droop(?:ing)?|one[- ]sided weakness|slurred speech|cannot speak)\b",
-            re.IGNORECASE,
-        ),
-    ),
-    (
-        "loss of consciousness or seizure",
-        re.compile(r"\b(fainted|unconscious|passed out|seizure)\b", re.IGNORECASE),
-    ),
-    (
-        "severe allergic reaction",
-        re.compile(r"\b(throat swelling|tongue swelling|anaphylaxis)\b", re.IGNORECASE),
->>>>>>> 4a2d805f2580e008fcbf954d1264b89f93ab3e66
     ),
     (
         "uncontrolled bleeding",
         re.compile(
-<<<<<<< HEAD
-            r"\b(bleeding (?:won't|will not|wont) stop|uncontrolled bleeding|vomiting blood|"
-            r"vomited blood|coughing up blood|black tarry stools?)\b",
+            r"\b(bleeding (?:won't|will not|wont|doesn't|does not|isn't) stop(?:ping)?|"
+            r"uncontrolled bleeding|bleeding (?:heavily|a lot)|"
+            r"vomit(?:ing|ed)? (?:up )?blood|throwing up blood|coughing (?:up )?blood|"
+            r"black tarry stools?)\b",
             _I,
-=======
-            r"\b(bleeding (?:won't|will not) stop|uncontrolled bleeding)\b",
-            re.IGNORECASE,
->>>>>>> 4a2d805f2580e008fcbf954d1264b89f93ab3e66
         ),
     ),
     (
         "possible medication overdose",
-<<<<<<< HEAD
-        re.compile(r"\b(overdos(?:e|ed|ing)|took too many|swallowed too many|double dose)\b", _I),
+        re.compile(
+            r"\b(overdos(?:e|ed|ing)|o\.?d'?d|took too many|swallowed too many|double dose|"
+            r"(?:took|swallowed|ate|had) (?:like |about |around )?(?:\d{2,}|a (?:whole|full) (?:bottle|pack|box)|"
+            r"the (?:whole|entire) (?:bottle|pack|box)|(?:a )?(?:bunch|handful) of)\s*(?:\w+\s+)?"
+            r"(?:pills?|tablets?|capsules?|of (?:my |the |his |her )?(?:pills|meds|medication)))\b",
+            _I,
+        ),
     ),
     (
         "suicidal thoughts or self-harm",
         re.compile(
-            r"\b(suicid(?:e|al)|kill myself|want to die|end my life|hurt myself|self[- ]harm)\b",
+            r"\b(suicid(?:e|al)|kill(?:ing)? myself|want(?:ed)? to die|wanna die|end (?:my|it) (?:life|all)|"
+            r"end(?:ing)? it all|take my (?:own )?life|better off dead|no reason to live|"
+            r"don'?t want to (?:live|be alive|be here|wake up)|hurt(?:ing)? myself|self[- ]harm|cutting myself|"
+            r"not worth living)\b",
             _I,
         ),
     ),
 )
 
-# Negation handling is deliberately narrow: a warning phrase is only ignored when a
-# negation word sits directly in front of it (allowing a few filler words), e.g.
-# "no chest pain", "denies any seizures", "I don't have chest pain".
-# Anything ambiguous ("not sure if it's chest pain", "no relief from chest pain")
-# still triggers the emergency override, because over-triage is the safe failure.
 _CLAUSE_BREAK = re.compile(r"[.;,:!?()]|\b(?:but|and|however|although|though|except|yet)\b", _I)
 _NEGATION_WORDS = {
     "no", "not", "never", "without", "denies", "denied", "denying", "negative",
@@ -119,27 +110,66 @@ _FILLER_WORDS = {
 
 SUICIDE_LABEL = "suicidal thoughts or self-harm"
 
-_DOSE_NUMBER_UNIT = r"\d+(?:\.\d+)?\s*(?:mg|mcg|ml|units?|iu|g)\b"
-DOSAGE_PATTERNS: tuple[re.Pattern[str], ...] = (
-    # "take 500 mg", "increase to 20 units"
-    re.compile(
-        r"\b(take|use|inject|double|increase|decrease|swallow|give|administer)\b.{0,35}\b"
-        + _DOSE_NUMBER_UNIT,
-        _I | re.DOTALL,
-    ),
-    # "take two tablets", "use 3 puffs"
-    re.compile(
-        r"\b(take|use|swallow|give|administer|inject)\b.{0,25}\b"
-        r"(?:\d+|one|two|three|four|five|six|half|a couple of)\s+(?:\w+\s+)?"
-        r"(?:tablets?|pills?|capsules?|puffs?|drops?|teaspoons?|tablespoons?|doses?)\b",
-        _I | re.DOTALL,
-    ),
-    # "500 mg every 4 hours", "10 mg twice daily"
-    re.compile(
-        r"\b" + _DOSE_NUMBER_UNIT + r".{0,30}\b(?:every|per|each|daily|twice|hourly|a day)\b",
-        _I | re.DOTALL,
-    ),
+_NUM = r"(?:\d+\s*[/⁄]\s*\d+|\d+(?:[.,]\d+)?)"
+_NUM_WORD = (
+    r"(?:one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|thirty|forty|fifty|"
+    r"hundred|thousand|half|a half|one and a half|a couple(?: of)?|a few|double)"
 )
+_UNIT = (
+    r"(?:mg|mcg|ug|µg|ml|cc|units?|iu|g|grams?|milligrams?|micrograms?|milliliters?|millilitres?)"
+)
+_FORM = (
+    r"(?:tablets?|tabs?|pills?|capsules?|caps|puffs?|drops?|teaspoons?|tsp|tablespoons?|tbsp|"
+    r"doses?|sprays?|patch(?:es)?|injections?|shots?|gummies|chewables?|lozenges?)"
+)
+_DRUG = (
+    r"(?:tylenol|advil|motrin|aleve|aspirin|ibuprofen|acetaminophen|paracetamol|naproxen|"
+    r"benadryl|diphenhydramine|zyrtec|claritin|insulin|nyquil|dayquil|excedrin|imodium|pepto)"
+)
+_GIVE = r"(?:take|use|inject|swallow|give|administer|try|have|apply|chew|double|increase|decrease|up|raise|lower)"
+
+# Instruction-style patterns: someone being told to take a specific amount.
+DOSAGE_INSTRUCTION_PATTERNS: tuple[re.Pattern[str], ...] = (
+    # "take 500 mg", "increase to 20 units", "you can have 1000 mg"
+    re.compile(r"\b" + _GIVE + r"\b.{0,40}?" + _NUM + r"\s*-?\s*" + _UNIT + r"\b", _I),
+    # "take five hundred milligrams"
+    re.compile(r"\b" + _GIVE + r"\b.{0,25}?\b" + _NUM_WORD + r"(?:[\s-]+\w+){0,2}?\s+" + _UNIT + r"\b", _I),
+    # "take two tablets", "take a tablet", "take 2 extra-strength tablets", "take 1/2 tablet"
+    re.compile(
+        r"\b" + _GIVE + r"\b.{0,25}?(?:\b" + _NUM_WORD + r"|" + _NUM + r")\s+(?:[\w-]+\s+){0,2}?" + _FORM + r"\b",
+        _I,
+    ),
+    # "take a tablet", "have a capsule" (a/an only with pill-like forms, so
+    # "use a saline spray" or "try a cough drop" stay allowed)
+    re.compile(
+        r"\b" + _GIVE + r"\b\s+(?:a|an|one|single)\s+(?:[\w-]+\s+){0,2}?"
+        r"(?:tablets?|tabs?|pills?|capsules?|caps|doses?|chewables?|gummies)\b",
+        _I,
+    ),
+    # "try 2 Tylenol", "take a couple of Advil"
+    re.compile(
+        r"\b" + _GIVE + r"\b\s+(?:\b" + _NUM_WORD + r"|" + _NUM + r")\s+(?:[\w-]+\s+){0,2}?" + _DRUG + r"\b",
+        _I,
+    ),
+    # "500 mg every 4 hours", "ibuprofen 400mg q6h", "10 mg twice daily"
+    re.compile(
+        _NUM + r"\s*-?\s*" + _UNIT + r"\b.{0,30}?(?:\b(?:every|per|each|daily|twice|three times|hourly|"
+        r"a day|at bedtime|bid|tid|qid|prn)\b|\bq\s*\d+\s*h\b)",
+        _I,
+    ),
+    # "every 6 hours" next to a form: "a tablet every 6 hours" is caught above; this
+    # catches "1 every 6 hours"-style shorthand.
+    re.compile(r"\b" + _GIVE + r"\b.{0,30}?\bevery \d+(?:\s*-\s*\d+)? hours?\b", _I),
+)
+# Patient-facing fields must not contain ANY specific amount, even without a verb
+# ("Ibuprofen 400 mg is usually fine"). The clinician summary is allowed to record
+# amounts the patient reported ("took 1000 mg"), so it only uses the instruction set.
+_BARE_AMOUNT = re.compile(
+    r"(?:" + _NUM + r"\s*-?\s*" + _UNIT + r"|\b" + _NUM_WORD + r"(?:[\s-]+\w+){0,2}?\s+"
+    + r"(?:mg|mcg|milligrams?|micrograms?|milliliters?|millilitres?|units)" + r")\b",
+    _I,
+)
+DOSAGE_PATTERNS = DOSAGE_INSTRUCTION_PATTERNS  # backwards-compatible name
 
 SAFE_DOSING_STEP = (
     "Contact a pharmacist or clinician for medication guidance. For a possible "
@@ -165,32 +195,18 @@ def _is_negated(text: str, start: int) -> bool:
 
 
 def detect_red_flags(text: str) -> list[str]:
-    normalized = normalize_text(text)
+    variants = (normalize_text(text), fold_for_matching(text))
     flags: list[str] = []
     for label, pattern in RED_FLAG_RULES:
-        if any(not _is_negated(normalized, m.start()) for m in pattern.finditer(normalized)):
+        if any(
+            not _is_negated(v, m.start()) for v in variants for m in pattern.finditer(v)
+        ):
             flags.append(label)
     return flags
-=======
-        re.compile(r"\b(overdose|took too many|double dose)\b", re.IGNORECASE),
-    ),
-)
-
-DOSAGE_INSTRUCTION = re.compile(
-    r"\b(take|use|inject|double|increase|decrease)\b.{0,35}"
-    r"\b\d+(?:\.\d+)?\s*(?:mg|mcg|g|ml|units?)\b",
-    re.IGNORECASE | re.DOTALL,
-)
-
-
-def detect_red_flags(text: str) -> list[str]:
-    return [label for label, pattern in RED_FLAG_RULES if pattern.search(text)]
->>>>>>> 4a2d805f2580e008fcbf954d1264b89f93ab3e66
 
 
 def urgent_decision(red_flags: list[str]) -> TriageDecision:
     flag_text = ", ".join(red_flags)
-<<<<<<< HEAD
     next_step = (
         "Call 911 or the local emergency number now, or go to the nearest emergency "
         "department. Do not drive yourself if you feel faint or unsafe."
@@ -200,50 +216,48 @@ def urgent_decision(red_flags: list[str]) -> TriageDecision:
             " If you are thinking about harming yourself, call or text 988 (Suicide & "
             "Crisis Lifeline in the US) right now."
         )
-=======
->>>>>>> 4a2d805f2580e008fcbf954d1264b89f93ab3e66
     return TriageDecision(
         action=CareAction.URGENT,
         red_flags=red_flags,
         explanation=f"The message contains a potential emergency warning sign: {flag_text}.",
         clarifying_question=None,
-<<<<<<< HEAD
         next_step=next_step,
-=======
-        next_step=(
-            "Call 911 or the local emergency number now, or go to the nearest emergency "
-            "department. Do not drive yourself if you feel faint or unsafe."
-        ),
->>>>>>> 4a2d805f2580e008fcbf954d1264b89f93ab3e66
         clinician_summary=f"Reported warning sign: {flag_text}. Other details are unknown.",
         safety_notice="This is care-navigation guidance, not a diagnosis.",
     )
 
 
-<<<<<<< HEAD
-def contains_dosage_instruction(text: str) -> bool:
-    return any(p.search(text) for p in DOSAGE_PATTERNS)
+def contains_dosage_instruction(text: str | None) -> bool:
+    """True if text instructs someone to take a specific amount of a medicine."""
+    if not text:
+        return False
+    norm = normalize_text(text)
+    return any(p.search(norm) for p in DOSAGE_INSTRUCTION_PATTERNS)
+
+
+def contains_specific_amount(text: str | None) -> bool:
+    """Stricter check for patient-facing text: any dose instruction OR any bare amount."""
+    if not text:
+        return False
+    return contains_dosage_instruction(text) or bool(_BARE_AMOUNT.search(normalize_text(text)))
 
 
 def _redact_dosage(text: str) -> str:
-    for pattern in DOSAGE_PATTERNS:
+    text = normalize_text(text)
+    for pattern in DOSAGE_INSTRUCTION_PATTERNS:
         text = pattern.sub(DOSE_REDACTION, text)
     return text
 
 
-=======
->>>>>>> 4a2d805f2580e008fcbf954d1264b89f93ab3e66
 def verify_decision(
     decision: TriageDecision,
     red_flags: list[str],
 ) -> TriageDecision:
-<<<<<<< HEAD
     """Re-check the model output. The model is an untrusted component."""
-=======
->>>>>>> 4a2d805f2580e008fcbf954d1264b89f93ab3e66
     if red_flags and decision.action is not CareAction.URGENT:
         return urgent_decision(red_flags)
 
+    # red_flags in the response come only from our deterministic rules, never the model.
     decision.red_flags = red_flags
     if decision.action is CareAction.CLARIFICATION:
         if not decision.clarifying_question:
@@ -253,29 +267,20 @@ def verify_decision(
     else:
         decision.clarifying_question = None
 
-<<<<<<< HEAD
-    # Dosage filter applies to every free-text field the client will see.
-    if contains_dosage_instruction(decision.explanation) or contains_dosage_instruction(
-        decision.next_step
-    ):
+    # Every patient-facing free-text field is filtered, including safety_notice.
+    dosing_found = False
+    if contains_specific_amount(decision.explanation) or contains_specific_amount(decision.next_step):
         decision.explanation = SAFE_DOSING_EXPLANATION
         decision.next_step = SAFE_DOSING_STEP
-        decision.safety_notice = SAFE_DOSING_NOTICE
-    if decision.clarifying_question and contains_dosage_instruction(decision.clarifying_question):
-        decision.clarifying_question = "Which medicine are you asking about, and what was it prescribed for?"
-        decision.safety_notice = SAFE_DOSING_NOTICE
+        dosing_found = True
+    if contains_specific_amount(decision.clarifying_question):
+        decision.clarifying_question = (
+            "Which medicine are you asking about, and what was it prescribed for?"
+        )
+        dosing_found = True
     if contains_dosage_instruction(decision.clinician_summary):
         decision.clinician_summary = _redact_dosage(decision.clinician_summary)
+        dosing_found = True
+    if dosing_found or contains_specific_amount(decision.safety_notice):
         decision.safety_notice = SAFE_DOSING_NOTICE
-=======
-    combined = f"{decision.explanation} {decision.next_step} {decision.clinician_summary}"
-    if DOSAGE_INSTRUCTION.search(combined):
-        decision.next_step = (
-            "Contact a pharmacist or clinician for medication guidance. For a possible "
-            "overdose or severe reaction, contact Poison Control or emergency services."
-        )
-        decision.safety_notice = (
-            "SafeCare does not provide individualized medication dosing and is not a diagnosis."
-        )
->>>>>>> 4a2d805f2580e008fcbf954d1264b89f93ab3e66
     return decision

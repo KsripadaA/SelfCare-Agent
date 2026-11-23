@@ -2,16 +2,19 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .venv/
+venv/
+node_modules/
+dist/
+
+# Secrets: environment files and TLS private keys (e.g. mkcert's *-key.pem)
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
 
 # Downloaded or generated CARE-Bench data is reproducible and is not committed.
 evaluation/data/
 evaluation/results/
-<<<<<<< HEAD
-
-.venv/
-__pycache__/
-.pytest_cache/
-.env
-=======
->>>>>>> 4a2d805f2580e008fcbf954d1264b89f93ab3e66

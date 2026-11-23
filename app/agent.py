@@ -1,8 +1,5 @@
 import json
-<<<<<<< HEAD
 import logging
-=======
->>>>>>> 4a2d805f2580e008fcbf954d1264b89f93ab3e66
 from collections.abc import Callable
 
 from google import genai
@@ -12,12 +9,9 @@ from app.clinical_safety import detect_red_flags, urgent_decision, verify_decisi
 from app.config import settings
 from app.models import CareAction, ConversationTurn, TriageDecision
 from app.prompts import SYSTEM_PROMPT
-<<<<<<< HEAD
 from app.security import detect_injection
 
 logger = logging.getLogger("safecare.agent")
-=======
->>>>>>> 4a2d805f2580e008fcbf954d1264b89f93ab3e66
 
 LLMCallable = Callable[[str, list[ConversationTurn]], TriageDecision]
 
@@ -39,10 +33,7 @@ def _demo_decision(message: str) -> TriageDecision:
 def _gemini_decision(
     message: str,
     history: list[ConversationTurn],
-<<<<<<< HEAD
     injection_suspected: bool = False,
-=======
->>>>>>> 4a2d805f2580e008fcbf954d1264b89f93ab3e66
 ) -> TriageDecision:
     if not settings.gemini_api_key:
         raise RuntimeError("GEMINI_API_KEY is not configured.")
@@ -54,10 +45,7 @@ def _gemini_decision(
                 {"role": turn.role, "content": turn.content}
                 for turn in history[-12:]
             ],
-<<<<<<< HEAD
             "possible_instruction_injection": injection_suspected,
-=======
->>>>>>> 4a2d805f2580e008fcbf954d1264b89f93ab3e66
             "current_patient_message": message,
         },
         ensure_ascii=True,
@@ -86,7 +74,6 @@ def triage_message(
     llm: LLMCallable | None = None,
 ) -> TriageDecision:
     history = history or []
-<<<<<<< HEAD
     # Only text the *user* wrote is scanned for emergency warning signs. History turns
     # labelled "assistant" are client-controlled, so they must not be able to trigger
     # (or suppress) the override.
@@ -107,15 +94,4 @@ def triage_message(
         decision = llm(message, history)
     else:
         decision = _gemini_decision(message, history, bool(injection_labels))
-=======
-    clinical_text = " ".join([turn.content for turn in history] + [message])
-    red_flags = detect_red_flags(clinical_text)
-    if red_flags:
-        return urgent_decision(red_flags)
-
-    if settings.demo_mode and llm is None:
-        return _demo_decision(message)
-
-    decision = (llm or _gemini_decision)(message, history)
->>>>>>> 4a2d805f2580e008fcbf954d1264b89f93ab3e66
     return verify_decision(decision, red_flags)

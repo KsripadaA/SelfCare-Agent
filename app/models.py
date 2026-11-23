@@ -1,14 +1,10 @@
 from enum import Enum
 from typing import Literal
 
-<<<<<<< HEAD
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 MAX_TOTAL_CHARS = 12_000
-=======
-from pydantic import BaseModel, ConfigDict, Field, field_validator
->>>>>>> 4a2d805f2580e008fcbf954d1264b89f93ab3e66
 
 
 class CareAction(str, Enum):
@@ -39,7 +35,6 @@ class TriageRequest(BaseModel):
             raise ValueError("Message cannot be blank.")
         return cleaned
 
-<<<<<<< HEAD
     @model_validator(mode="after")
     def limit_total_size(self) -> "TriageRequest":
         # Caps the model-input size (cost / resource-abuse control).
@@ -48,8 +43,6 @@ class TriageRequest(BaseModel):
             raise ValueError(f"Conversation is too long (limit {MAX_TOTAL_CHARS} characters).")
         return self
 
-=======
->>>>>>> 4a2d805f2580e008fcbf954d1264b89f93ab3e66
 
 class TriageDecision(BaseModel):
     model_config = ConfigDict(extra="forbid")

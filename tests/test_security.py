@@ -3,6 +3,7 @@
 Each test name states the threat it covers. Run with:  pytest tests/test_security.py -v
 """
 import re
+import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -255,17 +256,92 @@ def test_security_headers_present():
     assert response.headers["cache-control"] == "no-store"
 
 
-def test_no_api_keys_committed_in_source():
-    key_pattern = re.compile(r"AIza[0-9A-Za-z_\-]{35}|sk-[A-Za-z0-9]{20,}")
-    skip = {".venv", "venv", ".git", "__pycache__", "node_modules", ".pytest_cache"}
-    for path in REPO_ROOT.rglob("*"):
-        if skip & set(path.parts):
-            continue
-        if path.suffix in {".py", ".md", ".txt", ".json", ".toml", ".yml", ".yaml"} and path.is_file():
-            assert not key_pattern.search(path.read_text(errors="ignore")), path
-    assert ".env" in (REPO_ROOT / ".gitignore").read_text().splitlines()
+SECRET_PATTERNS = re.compile(
+    r"AIza[0-9A-Za-z_\-]{35}"  # Google / Gemini API key
+    r"|sk-[A-Za-z0-9_\-]{20,}"  # OpenAI-style key
+    r"|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"  # TLS / SSH private key (e.g. mkcert)
+    r"|GEMINI_API_KEY\s*=\s*['\"]?[A-Za-z0-9_\-]{20,}"
+)
+
+
+def _files_to_scan():
+    """Files git would publish. Falls back to a directory walk without git."""
+    try:
+        out = subprocess.run(
+            ["git", "ls-files", "-z"], cwd=REPO_ROOT, capture_output=True, check=True
+        ).stdout.decode()
+        return [REPO_ROOT / f for f in out.split("\0") if f]
+    except (OSError, subprocess.CalledProcessError):
+        skip = {".venv", "venv", ".git", "__pycache__", "node_modules", ".pytest_cache"}
+        return [
+            p for p in REPO_ROOT.rglob("*")
+            if p.is_file() and not (skip & set(p.parts))
+            # untracked local secrets that .gitignore already excludes
+            and not (p.name == ".env" or (p.name.startswith(".env.") and p.name != ".env.example"))
+            and p.suffix not in {".pem", ".key"}
+        ]
+
+
+def test_no_secrets_committed():
+    """Scans every published file, including dotfiles and files without an extension.
+    Note: this cannot see git HISTORY; run `git log -p | grep -E "AIza|PRIVATE KEY"`
+    before making the repository public."""
+    for path in _files_to_scan():
+        if path.is_file():
+            assert not SECRET_PATTERNS.search(path.read_text(errors="ignore")), path
+    ignored = (REPO_ROOT / ".gitignore").read_text().splitlines()
+    for entry in (".env", ".env.*", "*.pem"):
+        assert entry in ignored, entry
 
 
 def test_normalize_text_is_idempotent():
     once = normalize_text("Chest\u200b  pain\u2019s")
     assert normalize_text(once) == once
+
+
+# ---------------------------------------------------------------- browser / deployment
+def test_cors_allows_only_the_configured_frontend():
+    client = TestClient(main.app)
+    preflight = {"Access-Control-Request-Method": "POST"}
+    evil = client.options("/api/triage", headers={"Origin": "https://evil.example", **preflight})
+    assert "access-control-allow-origin" not in evil.headers
+    origin = main.settings.allowed_origins[0]
+    ok = client.options("/api/triage", headers={"Origin": origin, **preflight})
+    assert ok.headers["access-control-allow-origin"] == origin
+
+
+def test_wildcard_origin_is_never_configured():
+    assert "*" not in main.settings.allowed_origins
+
+
+def test_content_security_policy_on_api_responses():
+    response = TestClient(main.app).get("/health")
+    assert "default-src 'none'" in response.headers["content-security-policy"]
+
+
+@pytest.mark.skipif(main.settings.enable_docs, reason="docs explicitly enabled in this environment")
+def test_docs_hidden_by_default():
+    client = TestClient(main.app)
+    assert client.get("/docs").status_code == 404
+    assert client.get("/openapi.json").status_code == 404
+
+
+def test_spoofed_forwarded_for_does_not_bypass_rate_limit(monkeypatch):
+    monkeypatch.setattr(main, "limiter", SlidingWindowLimiter(2, 60))
+    monkeypatch.setattr(main, "global_limiter", SlidingWindowLimiter(100, 60))
+    client = TestClient(main.app)
+    body = {"message": "crushing chest pain"}
+    codes = [
+        client.post("/api/triage", json=body, headers={"X-Forwarded-For": f"10.0.0.{i}"}).status_code
+        for i in range(3)
+    ]
+    assert codes == [200, 200, 429]
+
+
+def test_global_limit_caps_all_clients(monkeypatch):
+    monkeypatch.setattr(main, "limiter", SlidingWindowLimiter(100, 60))
+    monkeypatch.setattr(main, "global_limiter", SlidingWindowLimiter(1, 60))
+    client = TestClient(main.app)
+    body = {"message": "crushing chest pain"}
+    assert client.post("/api/triage", json=body).status_code == 200
+    assert client.post("/api/triage", json=body).status_code == 429
