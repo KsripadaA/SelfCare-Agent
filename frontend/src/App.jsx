@@ -80,8 +80,6 @@ function App() {
   return (
     <div className="app">
       <Header />
-      {/* Main dashboard */}
-
       <main className="main-content">
         <Description />
         <ChatBox messages={messages} />

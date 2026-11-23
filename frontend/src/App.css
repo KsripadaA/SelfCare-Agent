@@ -11,20 +11,25 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 20px 10px;
+  padding: 20px 10px 1px;
 }
 
 .header h1 {
   margin: 0;
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: "Agbalumo", system-ui;
+  font-weight: 400;
+  font-style: normal;
   font-size: 70px;
-  color: rgb(83, 184, 33);
+  color: #1DB954;
   letter-spacing: 2px;
-  transform: translateX(-160px);
+  transform: translateX(-190px);
 }
 
 .header p {
-  margin: 10px 0 0;
+  margin: -15px;
+  font-family: "Tillana", system-ui;
+  font-weight: 600;
+  font-style: normal;
   color: rgb(32, 137, 218);
   font-size: 40px;
   transform: translateX(150px);
@@ -34,7 +39,7 @@
 .main-content {
   width: 100%;
   max-width: 800px;
-  margin: 10px auto;
+  margin: 0 auto;
   padding: 0 24px;
 }
 
@@ -44,23 +49,28 @@
 }
 
 .description h4 {
-  font-size: 15px;
+  font-size: 16px;
   margin-bottom: 12px;
-  color: rgb(188, 75, 75);
+  color: #B22222;
+  font-family: "Electrolize", sans-serif;
+  font-weight: 400;
+  font-style: normal;
 }
 
-/* Chat Container / Input */
+/* Input Conversation Box (i.e., the box that handles inputs */
 .convo-box {
-  background: silver;
+  background: lightslategray;
   padding: 24px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid gainsboro;
   border-radius: 12px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  transform: translateX(165px);
 }
 
 .convo-box textarea {
   width: 100%;
   padding: 14px;
+  background: mintcream;
   border: 1px solid wheat;
   border-radius: 8px;
   resize: vertical;
@@ -74,22 +84,22 @@
 .convo-box button {
   margin-top: 16px;
   padding: 12px 24px;
-  background: rgb(32, 137, 218);
-  color: white;
-  border: none;
+  background: rgba(80, 154, 210, 0.959);
+  color: whitesmoke;
+  border: black;
   border-radius: 8px;
   cursor: pointer;
 }
 
 .convo-box button:hover {
-  background: rgb(24, 110, 180);
+  background: rgb(93, 165, 224);
 }
 
-/* Chat Box */
+/* Chat Box (i.e., the box that displays Agent-User Interactions */
 .chat-box {
   width: 100%;
   max-width: 700px;
-  height: 200px;
+  height: 175px;
   margin: 20px auto;
   padding: 15px;
   display: flex;
@@ -99,7 +109,8 @@
   box-sizing: border-box;
   border: 1px solid #ccc;
   border-radius: 12px;
-  background-color: white;
+  background-color: mintcream;
+  transform: translateX(-190px);
 }
 
 /* Individual Messages */
@@ -114,15 +125,15 @@
 /* User Messages */
 .message.user {
   align-self: flex-end;
-  background-color: rgba(83, 184, 33, 0.15);
+  background-color: rgba(83, 184, 33, 0.66);
   border: 1px solid rgba(83, 184, 33, 0.4);
 }
 
 /* Agent Messages */
 .message.agent {
   align-self: flex-start;
-  background-color: rgba(32, 137, 218, 0.12);
-  border: 1px solid rgba(32, 137, 218, 0.3);
+  background-color: rgba(32, 134, 218, 0.62);
+  border: 1px solid rgba(32, 137, 218, 0.111);
 }
 
 

@@ -1,6 +1,7 @@
 import { useState } from "react"
 
 function Input({onSend}) {
+    /* Input Handling */
     const [message, setMessage] = useState("")
 
     function handleInput() {
