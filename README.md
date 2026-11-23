@@ -34,8 +34,8 @@ Install and start the API from the repository root:
 
     python -m pip install -r requirements-dev.txt
     python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8002 \
-        --ssl-keyfile ../certs/localhost-key.pem \
-        --ssl-certfile ../certs/localhost.pem
+    --ssl-keyfile certs/localhost-key.pem \
+    --ssl-certfile certs/localhost.pem
 
 Open `https://localhost:8002/docs` to test `POST /api/triage`. Configure `GEMINI_API_KEY` and optionally `GEMINI_MODEL` in the environment. The default model is `gemini-3.5-flash-lite`. Set `SAFECARE_DEMO_MODE=true` to test the request and response flow without an API key.
 
