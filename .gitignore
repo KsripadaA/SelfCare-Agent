@@ -2,7 +2,18 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .venv/
+venv/
+node_modules/
+dist/
+
+# Secrets: environment files and TLS private keys (e.g. mkcert's *-key.pem)
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
 
 # Certificates
 certs/
