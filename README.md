@@ -5,7 +5,7 @@ Repo for the Computer and Network Security Term Project at Umass Lowell (Fall 20
 
 The `evaluation/` directory contains the reproducible CARE-Bench evaluation design for the Phase 2 prototype. It prepares a balanced adult subset, keeps model inputs separate from gold labels, and scores the four care-navigation actions. See `evaluation/README.md` for the protocol and commands.
 
-## https Implementatin
+## https Implementation (Kaushik)
 
 https is implemented via generating a certificate and private key for localhost and 127.0.0.1 using `mkcert`, which you should install in your terminal. On Mac (unsure about the method to install on Windows):
     brew install mkcert
@@ -25,7 +25,7 @@ Once installed, within the repository root run:
 
 For the purpose of this version of the project, the backend port is 8002 and the frontend port is 5173. These numbers are hardcoded in the project. If necessary, change the backend port number in `frontend/src/App.jsx` and the frontend port in `app/main.py`. The default ports are most likely going to be 8000 and 5173 (which is what is in the code) respectively.
 
-## Backend
+## Backend (Adiba)
 
 The `app/` directory contains the FastAPI and Gemini decision backend. It accepts a symptom message and optional conversation history, returns one CARE-Bench-compatible action code, and produces a short clinician handoff summary. The backend uses Gemini 3.5 Flash-Lite through Google's GenAI SDK, includes a deterministic emergency red-flag override, and blocks individualized medication-dose instructions as clinical safety checks.
 
@@ -53,7 +53,7 @@ After building the CARE-Bench subset, generate and score model predictions:
 
 The web interface, deployment, HTTPS hardening, and adversarial security controls are separate team components and are not included in this backend update.
 
-## Frontend
+## Frontend (Kaushik)
 
 The `frontend/` directory contains the React powered frontend. Once you're in the repository root, run
 
@@ -72,7 +72,7 @@ To boot up the site, run:
 
 Open `https://localhost:5173` to access and test the site. The site allows you to communicate with the Agent by connecting to the `/api/triage` endpoint and https hardening. Enter your concerns in the chatbox and see the communication in the dialogue window.
 
-## Security
+## Security (Barkot)
 
 This portion is a separate team component, so it is not included in the frontend update
 
