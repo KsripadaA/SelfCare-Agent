@@ -1,0 +1,153 @@
+
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header */
+.header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 10px 1px;
+}
+
+.header h1 {
+  margin: 0;
+  font-family: "Agbalumo", system-ui;
+  font-weight: 400;
+  font-style: normal;
+  font-size: 70px;
+  color: #1DB954;
+  letter-spacing: 2px;
+  transform: translateX(-190px);
+}
+
+.header p {
+  margin: -15px;
+  font-family: "Tillana", system-ui;
+  font-weight: 600;
+  font-style: normal;
+  color: rgb(32, 137, 218);
+  font-size: 40px;
+  transform: translateX(150px);
+}
+
+/* Main Content */
+.main-content {
+  width: 100%;
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* Description */
+.description {
+  text-align: center;
+}
+
+.description h4 {
+  font-size: 16px;
+  margin-bottom: 12px;
+  color: #B22222;
+  font-family: "Electrolize", sans-serif;
+  font-weight: 400;
+  font-style: normal;
+}
+
+/* Input Conversation Box (i.e., the box that handles inputs */
+.convo-box {
+  background: lightslategray;
+  padding: 24px;
+  border: 1px solid gainsboro;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  transform: translateX(165px);
+}
+
+.convo-box textarea {
+  width: 100%;
+  padding: 14px;
+  background: mintcream;
+  border: 1px solid wheat;
+  border-radius: 8px;
+  resize: vertical;
+  outline: none;
+}
+
+.convo-box textarea:focus {
+  border-color: rgb(32, 137, 218);
+}
+
+.convo-box button {
+  margin-top: 16px;
+  padding: 12px 24px;
+  background: rgba(80, 154, 210, 0.959);
+  color: whitesmoke;
+  border: black;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.convo-box button:hover {
+  background: rgb(93, 165, 224);
+}
+
+/* Chat Box (i.e., the box that displays Agent-User Interactions */
+.chat-box {
+  width: 100%;
+  max-width: 700px;
+  height: 175px;
+  margin: 20px auto;
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  box-sizing: border-box;
+  border: 1px solid #ccc;
+  border-radius: 12px;
+  background-color: mintcream;
+  transform: translateX(-190px);
+}
+
+/* Individual Messages */
+.message {
+  max-width: 80%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* User Messages */
+.message.user {
+  align-self: flex-end;
+  background-color: rgba(83, 184, 33, 0.66);
+  border: 1px solid rgba(83, 184, 33, 0.4);
+}
+
+/* Agent Messages */
+.message.agent {
+  align-self: flex-start;
+  background-color: rgba(32, 134, 218, 0.62);
+  border: 1px solid rgba(32, 137, 218, 0.111);
+}
+
+
+/* Responsive Layout */
+@media (max-width: 600px) {
+  .header {
+    padding: 20px;
+  }
+
+  .main-content {
+    margin: 35px auto;
+  }
+
+  .welcome h2 {
+    font-size: 24px;
+  }
+}

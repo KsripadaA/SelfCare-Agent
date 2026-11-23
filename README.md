@@ -1,18 +1,40 @@
 # SelfCare-Agent
 Repo for the Computer and Network Security Term Project at Umass Lowell (Fall 2026). The project team comprises Adiba Haque, Kaushik Sripada and Barkot Zeyohannes
 
-## Phase 2 Evaluation
+## Evaluation
 
 The `evaluation/` directory contains the reproducible CARE-Bench evaluation design for the Phase 2 prototype. It prepares a balanced adult subset, keeps model inputs separate from gold labels, and scores the four care-navigation actions. See `evaluation/README.md` for the protocol and commands.
 
-## Phase 2 Backend
+## https Implementation (Kaushik)
+
+https is implemented via generating a certificate and private key for localhost and 127.0.0.1 using `mkcert`, which you should install in your terminal. On Mac (unsure about the method to install on Windows):
+    brew install mkcert
+    mkcert -install
+
+The second command installs the local Certificate Authority.
+
+Once installed, within the repository root run:
+
+    mkdir certs
+    cd certs
+    mkcert -key-file localhost-key.pem -cert-file localhost.pem localhost 127.0.0.1
+
+#### Note: Keep in mind that the files in the certs dir should stay private. Keep this dir in .gitignore (which it already should be)
+
+## Note about Ports
+
+For the purpose of this version of the project, the backend port is 8002 and the frontend port is 5173. These numbers are hardcoded in the project. If necessary, change the backend port number in `frontend/src/App.jsx` and the frontend port in `app/main.py`. The default ports are most likely going to be 8000 and 5173 (which is what is in the code) respectively.
+
+## Backend (Adiba)
 
 The `app/` directory contains the FastAPI and Gemini decision backend. It accepts a symptom message and optional conversation history, returns one CARE-Bench-compatible action code, and produces a short clinician handoff summary. The backend uses Gemini 3.5 Flash-Lite through Google's GenAI SDK, includes a deterministic emergency red-flag override, and blocks individualized medication-dose instructions as clinical safety checks.
 
 Install and start the API from the repository root:
 
     python -m pip install -r requirements-dev.txt
-    uvicorn app.main:app --reload
+    python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8002 \
+        --ssl-keyfile ../certs/localhost-key.pem \
+        --ssl-certfile ../certs/localhost.pem
 
 Interactive docs are off by default; set `SAFECARE_ENABLE_DOCS=true` locally and open `http://127.0.0.1:8000/docs` to test `POST /api/triage`. Configure `GEMINI_API_KEY` and optionally `GEMINI_MODEL` in the environment. The default model is `gemini-3.5-flash-lite`. Set `SAFECARE_DEMO_MODE=true` to test the request and response flow without an API key.
 
