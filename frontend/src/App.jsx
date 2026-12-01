@@ -32,7 +32,7 @@ function App() {
     setConversation(updatedConversation)
 
     try {
-      const response = await fetch('https://localhost:8002/api/triage', {
+      const response = await fetch(`https://${window.location.hostname}:8002/api/triage`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
