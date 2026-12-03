@@ -86,3 +86,94 @@ Security controls live in `app/security.py`, `app/clinical_safety.py`, and `app/
 | `SAFECARE_ENABLE_DOCS` | `false` | Set to `true` locally to expose `/docs` |
 
 Never commit `.env`, API keys, or TLS private keys (`*.pem`). Run the security tests with `pytest tests/test_security.py tests/test_security_rules.py -v`.
+
+## Deployment (Phase 3 — Cyber Range) (Barkot)
+
+The agent is deployed on a Cyber Range lab host (Ubuntu) so other teams can reach it over HTTPS:
+
+- **Frontend:** `https://192.168.7.155:5173`
+- **API:** `https://192.168.7.155:8002/api/triage`
+
+The steps below work without admin (`sudo`) rights. Replace `<HOST_IP>` with the machine's address (find it with `ip a` or `ifconfig`; use the `eno1`/`eth0` address, not `docker0` or `lo`).
+
+### 1. Install Node.js (no sudo)
+
+    wget -qO- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
+    source ~/.bashrc
+    nvm install --lts
+
+### 2. Python environment (no sudo)
+
+If `python3 -m venv` fails because `ensurepip` is missing, create the venv without pip and bootstrap it:
+
+    git clone https://github.com/KsripadaA/SelfCare-Agent.git
+    cd SelfCare-Agent
+    python3 -m venv --without-pip venv
+    source venv/bin/activate
+    wget -qO- https://bootstrap.pypa.io/get-pip.py | python
+    pip install -r requirements.txt
+
+### 3. TLS certificate for the host IP
+
+    mkdir -p certs
+    openssl req -x509 -newkey rsa:2048 -nodes -days 365 \
+      -keyout certs/localhost-key.pem -out certs/localhost.pem \
+      -subj "/CN=<HOST_IP>" \
+      -addext "subjectAltName=IP:<HOST_IP>,IP:127.0.0.1,DNS:localhost"
+
+### 4. Configure `.env`
+
+    cp .env.example .env
+
+Set at least:
+
+    GEMINI_API_KEY=<your key>
+    SAFECARE_ALLOWED_ORIGINS=https://<HOST_IP>:5173
+
+No commas at line ends, no quotes, no spaces around `=`. Never commit `.env`.
+
+### 5. Start the services (two terminals)
+
+**Backend** (from the repo root, with the venv active):
+
+    source venv/bin/activate
+    python3 -m uvicorn app.main:app --host 0.0.0.0 --port 8002 --env-file .env \
+      --ssl-keyfile certs/localhost-key.pem --ssl-certfile certs/localhost.pem
+
+The log should show `Loading environment from '.env'` and `Uvicorn running on https://0.0.0.0:8002`.
+
+> **Note:** the app reads settings with `os.getenv` and does not load `.env` by itself, so `--env-file .env` is required.
+
+**Frontend:**
+
+    source ~/.bashrc
+    cd ~/SelfCare-Agent/frontend
+    npm install
+    npm run dev -- --host 0.0.0.0
+
+`--host 0.0.0.0` makes both services reachable from other machines; without it they only listen on localhost.
+
+### 6. Accessing the deployed agent
+
+Because the certificate is self-signed, browsers show a warning on each port. Firefox is recommended.
+
+1. Open `https://<HOST_IP>:8002` and choose **Advanced → Accept the Risk and Continue**. A `{"detail":"Not Found"}` page is expected — the API has no page at `/`.
+2. Open `https://<HOST_IP>:5173`, accept the warning again, and submit a fictional symptom.
+
+If the page loads but the agent replies "Sorry, something went wrong," step 1 was skipped or the browser (often Chrome/Edge) blocked the API certificate.
+
+### Troubleshooting
+
+| Symptom | Cause / fix |
+| --- | --- |
+| `OPTIONS /api/triage 400 Bad Request` in backend log | Origin not allowed. Check `SAFECARE_ALLOWED_ORIGINS` and that uvicorn was started with `--env-file .env` |
+| `No module named uvicorn` | venv not active — run `source venv/bin/activate` from the repo root |
+| `GET / 404 Not Found` in backend log | Normal — a browser opened port 8002 to accept the certificate |
+| `node` / `npm` not found in a new terminal | Run `source ~/.bashrc` to load nvm |
+
+### Availability and known limitations
+
+- The services stay up only while the host is on and both terminals are open; there is no automatic restart. Restart with the commands in step 5.
+- The certificate is self-signed, so the browser labels the site "Not Secure" even though traffic is TLS-encrypted.
+- `/api/triage` is open (no `SAFECARE_API_TOKEN`) so classmates can test it in Phase 4; rate limiting is the abuse control.
+- Uses development servers (uvicorn and the Vite dev server), not a production setup.
